@@ -1,0 +1,29 @@
+Demo a generated effect variation
+---
+tags:
+  - Effect
+
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required:
+          - device
+          - variation
+        properties:
+          device:
+            type: string
+          variation:
+            type: object
+
+responses:
+  200:
+    description: OK
+
+  404:
+    description: Not Found
+
+  422:
+    description: Unprocessable Entity

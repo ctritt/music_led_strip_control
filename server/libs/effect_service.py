@@ -3,6 +3,7 @@ from time import time
 
 from loguru import logger
 
+from libs.custom_effects import is_runtime_custom_effect
 from libs.effects.effect_advanced_scroll import EffectAdvancedScroll
 from libs.effects.effect_bars import EffectBars
 from libs.effects.effect_beat import EffectBeat
@@ -10,6 +11,7 @@ from libs.effects.effect_beat_slide import EffectBeatSlide
 from libs.effects.effect_beat_twinkle import EffectBeatTwinkle
 from libs.effects.effect_border import EffectBorder
 from libs.effects.effect_bubble import EffectBubble
+from libs.effects.effect_custom import EffectCustom
 from libs.effects.effect_direction_changer import EffectDirectionChanger
 from libs.effects.effect_energy import EffectEnergy
 from libs.effects.effect_fade import EffectFade
@@ -31,7 +33,6 @@ from libs.effects.effect_vu_meter import EffectVuMeter
 from libs.effects.effect_wave import EffectWave
 from libs.effects.effect_wavelength import EffectWavelength
 from libs.effects.effect_wiggle import EffectWiggle
-from libs.effects_enum import EffectsEnum
 from libs.fps_limiter import FPSLimiter
 from libs.notification_enum import NotificationEnum
 
@@ -54,34 +55,34 @@ class EffectService:
         self._fps_limiter = FPSLimiter(self._device.device_config["fps"])
 
         self._available_effects = {
-            EffectsEnum.effect_off: EffectOff,
-            EffectsEnum.effect_single: EffectSingle,
-            EffectsEnum.effect_gradient: EffectGradient,
-            EffectsEnum.effect_fade: EffectFade,
-            EffectsEnum.effect_sync_fade: EffectSyncFade,
-            EffectsEnum.effect_slide: EffectSlide,
-            EffectsEnum.effect_bubble: EffectBubble,
-            EffectsEnum.effect_twinkle: EffectTwinkle,
-            EffectsEnum.effect_pendulum: EffectPendulum,
-            EffectsEnum.effect_rods: EffectRods,
-            EffectsEnum.effect_segment_color: EffectSegmentColor,
-            EffectsEnum.effect_fireplace: EffectFireplace,
-            EffectsEnum.effect_strobe: EffectStrobe,
-            EffectsEnum.effect_scroll: EffectScroll,
-            EffectsEnum.effect_advanced_scroll: EffectAdvancedScroll,
-            EffectsEnum.effect_energy: EffectEnergy,
-            EffectsEnum.effect_wavelength: EffectWavelength,
-            EffectsEnum.effect_bars: EffectBars,
-            EffectsEnum.effect_power: EffectPower,
-            EffectsEnum.effect_beat: EffectBeat,
-            EffectsEnum.effect_beat_twinkle: EffectBeatTwinkle,
-            EffectsEnum.effect_beat_slide: EffectBeatSlide,
-            EffectsEnum.effect_wave: EffectWave,
-            EffectsEnum.effect_wiggle: EffectWiggle,
-            EffectsEnum.effect_vu_meter: EffectVuMeter,
-            EffectsEnum.effect_spectrum_analyzer: EffectSpectrumAnalyzer,
-            EffectsEnum.effect_direction_changer: EffectDirectionChanger,
-            EffectsEnum.effect_border: EffectBorder
+            "effect_off": EffectOff,
+            "effect_single": EffectSingle,
+            "effect_gradient": EffectGradient,
+            "effect_fade": EffectFade,
+            "effect_sync_fade": EffectSyncFade,
+            "effect_slide": EffectSlide,
+            "effect_bubble": EffectBubble,
+            "effect_twinkle": EffectTwinkle,
+            "effect_pendulum": EffectPendulum,
+            "effect_rods": EffectRods,
+            "effect_segment_color": EffectSegmentColor,
+            "effect_fireplace": EffectFireplace,
+            "effect_strobe": EffectStrobe,
+            "effect_scroll": EffectScroll,
+            "effect_advanced_scroll": EffectAdvancedScroll,
+            "effect_energy": EffectEnergy,
+            "effect_wavelength": EffectWavelength,
+            "effect_bars": EffectBars,
+            "effect_power": EffectPower,
+            "effect_beat": EffectBeat,
+            "effect_beat_twinkle": EffectBeatTwinkle,
+            "effect_beat_slide": EffectBeatSlide,
+            "effect_wave": EffectWave,
+            "effect_wiggle": EffectWiggle,
+            "effect_vu_meter": EffectVuMeter,
+            "effect_spectrum_analyzer": EffectSpectrumAnalyzer,
+            "effect_direction_changer": EffectDirectionChanger,
+            "effect_border": EffectBorder
         }
 
         self._initialized_effects = {}
@@ -90,10 +91,14 @@ class EffectService:
         try:
             # Get the last effect and set it.
             last_effect_string = self._device.device_config["effects"]["last_effect"]
-            self._current_effect = EffectsEnum[last_effect_string]
+            if last_effect_string in self._available_effects or is_runtime_custom_effect(last_effect_string):
+                self._current_effect = last_effect_string
+            else:
+                logger.error(f"Could not parse last effect '{last_effect_string}'. Set effect to off.")
+                self._current_effect = "effect_off"
         except Exception:
             logger.exception("Could not parse last effect. Set effect to off.")
-            self._current_effect = EffectsEnum.effect_off
+            self._current_effect = "effect_off"
 
         # A token to cancel the while loop.
         self._cancel_token = False
@@ -148,6 +153,8 @@ class EffectService:
         if (self._current_effect not in self._initialized_effects):
             if self._current_effect in self._available_effects:
                 self._initialized_effects[self._current_effect] = self._available_effects[self._current_effect](self._device)
+            elif is_runtime_custom_effect(self._current_effect):
+                self._initialized_effects[self._current_effect] = EffectCustom(self._device)
             else:
                 logger.error(f"Could not find effect: {self._current_effect}")
 
@@ -159,6 +166,10 @@ class EffectService:
             logger.info(f'FPS: {self.fps:.2f} | Device: {self._device.device_config["device_name"]}')
 
         self.start_time = time()
+
+        if self._current_effect not in self._initialized_effects:
+            logger.error(f"Could not initialize effect: {self._current_effect}")
+            return
 
         self._initialized_effects[self._current_effect].run()
 

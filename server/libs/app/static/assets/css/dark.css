@@ -1200,7 +1200,8 @@ Navbar from style.css without navbar-dark
 }
 
 /* Schedule list items */
-.dark .schedule_item {
+.dark .schedule_item,
+.dark .variation_card {
     border-color: var(--slate-700);
 }
 

@@ -125,6 +125,13 @@ class AudioProcessService:
 
                 return (self.audio, pyaudio.paContinue)
 
+            # A missing microphone is reported as the fallback device "Error".
+            # Opening that stream can hang and then block every later config refresh.
+            if self.selected_device.name == "Error":
+                self.stream = None
+                self.log_output(show_output, "ERROR", "No microphone is available. Audio capture is disabled.")
+                return
+
             self.log_output(show_output, "DEBUG", "Starting Open Audio Stream...")
             self.stream = self._py_audio.open(
                 format=pyaudio.paInt16,
@@ -158,12 +165,17 @@ class AudioProcessService:
                 current_notification_item = self._notification_queue_in.get_blocking()
 
                 if current_notification_item.notification_enum is NotificationEnum.config_refresh:
-                    if self.stream is not None:
-                        self.stream.stop_stream()
-                        self.stream.close()
-                    self.init_audio_service()
-                    self._notification_queue_out.put_blocking(NotificationItem(
-                        NotificationEnum.config_refresh_finished, current_notification_item.device_id))
+                    try:
+                        if self.stream is not None:
+                            self.stream.stop_stream()
+                            self.stream.close()
+                            self.stream = None
+                        self.init_audio_service()
+                    except Exception:
+                        logger.exception("Could not refresh the audio process.")
+                    finally:
+                        self._notification_queue_out.put_blocking(NotificationItem(
+                            NotificationEnum.config_refresh_finished, current_notification_item.device_id))
                 elif current_notification_item.notification_enum is NotificationEnum.process_continue:
                     self._skip_routine = False
                 elif current_notification_item.notification_enum is NotificationEnum.process_pause:

@@ -152,7 +152,7 @@ class DeviceManager:
             try:
                 value.start_device()
             except TypeError:
-                logger.error(f"Could not start device {key}.")
+                logger.exception(f"Could not start device {key}.")
 
     def reload_config(self):
         logger.debug("Entering reload_config()")
@@ -165,7 +165,7 @@ class DeviceManager:
         try:
             self._devices[device_id].refresh_config(self._config, self._config["device_configs"][device_id])
         except TypeError:
-            logger.error(f"Could not restart device {device_id}.")
+            logger.exception(f"Could not restart device {device_id}.")
         logger.debug(f"Restarted {device_id}")
 
     def stop_device(self, device_id):

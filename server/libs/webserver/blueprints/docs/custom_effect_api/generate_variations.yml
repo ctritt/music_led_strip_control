@@ -1,0 +1,27 @@
+Generate three effect variations with local AI
+---
+tags:
+  - Effect
+
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required:
+          - description
+          - category
+        properties:
+          description:
+            type: string
+          category:
+            type: string
+            enum: [special, non_music, music]
+
+responses:
+  200:
+    description: OK
+
+  422:
+    description: Unprocessable Entity

@@ -1,0 +1,26 @@
+Delete a saved custom effect
+---
+tags:
+  - Effect
+
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required:
+          - effect
+        properties:
+          effect:
+            type: string
+
+responses:
+  200:
+    description: OK
+
+  404:
+    description: Not Found
+
+  422:
+    description: Unprocessable Entity

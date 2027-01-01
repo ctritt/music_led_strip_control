@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from libs.audio_info import AudioInfo
+from libs.custom_effects import custom_effects_by_category
 from libs.effects_enum import EffectNames, EffectsEnum
 from libs.webserver.executer_base import ExecuterBase
 
@@ -36,12 +37,26 @@ class GeneralExecuter(ExecuterBase):
             "output_udp": "Output Network via UDP"
         }
 
-    @staticmethod
-    def get_effects() -> dict[str, dict]:
+    def get_effects(self) -> dict[str, dict]:
         """Return effects."""
+        self._config.setdefault("custom_effects", {})
+        custom_effects = self._config["custom_effects"]
+        non_music = {**EffectNames.non_music, **custom_effects_by_category(self._config, "non_music")}
+        music = {**EffectNames.music, **custom_effects_by_category(self._config, "music")}
+        special = {**EffectNames.special, **custom_effects_by_category(self._config, "special")}
+        order = {effect.name: index for index, effect in enumerate(EffectsEnum, 1)}
+        order.update({effect_id: index for index, effect_id in enumerate(custom_effects, len(order) + 1)})
+
         return {
-            "non_music": EffectNames.non_music,
-            "music": EffectNames.music,
-            "special": EffectNames.special,
-            "order": {effect.name: index for index, effect in enumerate(EffectsEnum, 1)}
+            "non_music": non_music,
+            "music": music,
+            "special": special,
+            "custom": {
+                effect_id: {
+                    "name": definition.get("name", effect_id),
+                    "category": definition.get("category", "non_music"),
+                }
+                for effect_id, definition in custom_effects.items()
+            },
+            "order": order
         }

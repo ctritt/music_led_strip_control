@@ -1,0 +1,94 @@
+{% extends "layouts/base.html" %}
+
+{% block title %} Create Effect {% endblock %}
+
+{% block stylesheets %}{% endblock stylesheets %}
+
+{% block content %}
+
+    <div class="pcoded-content">
+        <div class="pcoded-inner-content">
+
+            {% include 'includes/toasts.html' %}
+
+            <div class="page-header">
+                <div class="page-block">
+                    <div class="row align-items-center">
+                        <div class="col-md-12">
+                            <div class="page-header-title">
+                                <h5 class="m-b-10">Create Effect</h5>
+                            </div>
+                            <ul class="breadcrumb">
+                                <li class="breadcrumb-item"><a href="{{ url_for('home_blueprint.index') }}"><i class="feather icon-home"></i></a></li>
+                                <li class="breadcrumb-item"><a href="javascript:">Edit Effects</a></li>
+                                <li class="breadcrumb-item"><a href="javascript:">Create Effect</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="main-body">
+                <div class="page-wrapper">
+
+                    {% include 'includes/devices.html' %}
+
+                    <div class="row">
+                        <div class="col-sm-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>Describe an Effect</h5>
+                                </div>
+                                <div class="card-block">
+                                    <p>Describe the look you want. Local AI will create three variations you can demo on the selected device.</p>
+                                    <div class="form-group">
+                                        <label for="effect_description">Effect Description</label>
+                                        <textarea id="effect_description" class="form-control" rows="4" maxlength="500" placeholder="A calm ocean wave that slowly rolls blue and teal light across the strip."></textarea>
+                                    </div>
+                                    <div class="form-group mb-0">
+                                        <label>Category</label>
+                                        <div class="custom_effect_categories">
+                                            <div class="custom-control custom-radio custom-control-inline">
+                                                <input type="radio" id="category_special" name="effect_category" class="custom-control-input" value="special">
+                                                <label class="custom-control-label" for="category_special">Special Effect</label>
+                                            </div>
+                                            <div class="custom-control custom-radio custom-control-inline">
+                                                <input type="radio" id="category_non_music" name="effect_category" class="custom-control-input" value="non_music" checked>
+                                                <label class="custom-control-label" for="category_non_music">Non-Music</label>
+                                            </div>
+                                            <div class="custom-control custom-radio custom-control-inline">
+                                                <input type="radio" id="category_music" name="effect_category" class="custom-control-input" value="music">
+                                                <label class="custom-control-label" for="category_music">Music</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4 d-flex flex-md-row flex-column justify-content-md-end">
+                                        <button type="button" id="generate_variations_btn" class="btn btn-success m-0">Create Variations</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row d-none" id="variation_results">
+                        <div class="col-sm-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5>Variations</h5>
+                                </div>
+                                <div class="card-block">
+                                    <p id="variation_source" class="text-muted"></p>
+                                    <div id="variation_list" class="row"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock content %}
+
+{% block javascripts %}
+<script src="{{ url_for('static', filename='assets/js/settings.create_effect.js') }}" type="module"></script>
+{% endblock javascripts %}

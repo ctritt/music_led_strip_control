@@ -3,7 +3,7 @@ from flask_login import login_required
 from flask_openapi import swag_from
 from libs.webserver.executer import Executer
 from libs.webserver.executer_base import validate_schema
-from libs.webserver.messages import DeviceNotFound, DuplicateItem, UnprocessableEntity
+from libs.webserver.messages import DeviceNotFound, DuplicateItem, EffectNotFound, UnprocessableEntity
 from libs.webserver.schemas.effect_api_schema import (
     DEVICE_ACTIVE_EFFECT_SCHEMA,
     DEVICE_CYCLE_STATUS_SCHEMA,
@@ -75,6 +75,9 @@ def set_active_effect():
 
     if data_out is DeviceNotFound:
         return DeviceNotFound.as_response()
+
+    if data_out is EffectNotFound:
+        return EffectNotFound.as_response()
 
     return jsonify(data_out)
 

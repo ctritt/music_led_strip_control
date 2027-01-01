@@ -1,6 +1,6 @@
 class EffectItem:
     def __init__(self, effect_enum, device_id) -> None:
-        self.__effect_enum = effect_enum
+        self.__effect_enum = effect_enum.name if hasattr(effect_enum, "name") else effect_enum
         self.__device_id = device_id
 
     def get_effect_enum(self):

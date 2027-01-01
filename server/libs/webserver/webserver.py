@@ -7,6 +7,7 @@ from waitress import serve
 
 from libs.app import create_app
 from libs.webserver.blueprints.authentication_api import authentication_api
+from libs.webserver.blueprints.custom_effect_api import custom_effect_api
 from libs.webserver.blueprints.device_api import device_api
 from libs.webserver.blueprints.device_settings_api import device_settings_api
 from libs.webserver.blueprints.effect_api import effect_api
@@ -42,7 +43,7 @@ class Webserver:
         webserver_port = Executer.instance.general_settings_executer.get_webserver_port()
 
         api_blueprints = (
-            authentication_api, device_api, device_settings_api, effect_api, effect_settings_api,
+            authentication_api, custom_effect_api, device_api, device_settings_api, effect_api, effect_settings_api,
             general_api, general_settings_api, system_info_api, microphone_settings_api
         )
 

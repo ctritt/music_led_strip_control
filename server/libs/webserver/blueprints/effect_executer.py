@@ -3,9 +3,10 @@ from __future__ import annotations
 from copy import deepcopy
 from secrets import choice
 
+from libs.custom_effects import custom_effects_by_category, known_effect_ids
 from libs.effects_enum import EffectNames
 from libs.webserver.executer_base import ExecuterBase
-from libs.webserver.messages import DeviceNotFound, DuplicateItem
+from libs.webserver.messages import DeviceNotFound, DuplicateItem, EffectNotFound
 
 
 class EffectExecuter(ExecuterBase):
@@ -152,17 +153,19 @@ class EffectExecuter(ExecuterBase):
             effect_list = self.get_enabled_effects(device)
 
         elif effect == special_effects[1]:
-            effect_list = [*EffectNames.non_music]
+            effect_list = [*EffectNames.non_music, *custom_effects_by_category(self._config, "non_music")]
 
         elif effect == special_effects[2]:
-            effect_list = [*EffectNames.music]
+            effect_list = [*EffectNames.music, *custom_effects_by_category(self._config, "music")]
 
         return self.get_random_effect(device, effect_list)
 
-    def set_active_effect(self, device: str, effect: str) -> dict | DeviceNotFound:
+    def set_active_effect(self, device: str, effect: str) -> dict | DeviceNotFound | EffectNotFound:
         """Set active effect for a specified device."""
         if device not in self._config["device_configs"]:
             return DeviceNotFound
+        if effect not in known_effect_ids(self._config):
+            return EffectNotFound
 
         new_effect = self.parse_special_effects(device, effect)
 
@@ -176,10 +179,12 @@ class EffectExecuter(ExecuterBase):
             "effect": new_effect
         }
 
-    def set_active_effect_for_multiple(self, devices: list[dict]) -> dict | DeviceNotFound | DuplicateItem:
+    def set_active_effect_for_multiple(self, devices: list[dict]) -> dict | DeviceNotFound | DuplicateItem | EffectNotFound:
         """Set active effect for multiple devices."""
         if any(item["device"] not in self._config["device_configs"] for item in devices):
             return DeviceNotFound
+        if any(item["effect"] not in known_effect_ids(self._config) for item in devices):
+            return EffectNotFound
 
         if len({item["device"] for item in devices}) != len(devices):  # Check for device duplicates.
             return DuplicateItem
@@ -198,12 +203,15 @@ class EffectExecuter(ExecuterBase):
             "devices": results
         }
 
-    def set_active_effect_for_all(self, effect: str, shuffle: bool = False) -> dict:
+    def set_active_effect_for_all(self, effect: str, shuffle: bool = False) -> dict | EffectNotFound:
         """Set active effect for all devices.
 
         If a special effect is passed and `shuffle` is `True`, set a random effect for each device.
         Otherwise, if `shuffle` is `False`, all devices will be set to the same effect by default.
         """
+        if effect not in known_effect_ids(self._config):
+            return EffectNotFound
+
         if len(self._config["device_configs"]) == 0:
             return {
                 "effect": effect

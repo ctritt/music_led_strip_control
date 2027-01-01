@@ -347,6 +347,30 @@ select.gradients {
     pointer-events: none;
 }
 
+.custom_effect_categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+}
+
+.custom_effect_swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.custom_effect_swatch {
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    display: inline-block;
+}
+
+.variation_card {
+    border: 1px solid #e2e8f0;
+}
+
 /* Fix checkboxes and file input box not dimming when hovering over collapsed navbar */
 .pcoded-navbar.mob-open ~ .pcoded-header:before,
 .pcoded-navbar.mob-open ~ .pcoded-main-container:before,

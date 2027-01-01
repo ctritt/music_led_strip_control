@@ -18,8 +18,18 @@ class Device:
 
     def start_device(self):
         logger.info(f'Starting device: {self.__device_config["device_name"]}')
-        self.__output_process.start()
-        self.__effect_process.start()
+        # Spawn pickling includes this Device. A started Process holds a weakref,
+        # so hide both process handles until each child has been launched.
+        output_process = self.__output_process
+        effect_process = self.__effect_process
+        self.__output_process = None
+        self.__effect_process = None
+        try:
+            output_process.start()
+            effect_process.start()
+        finally:
+            self.__output_process = output_process
+            self.__effect_process = effect_process
 
     def stop_device(self):
         logger.info(f'Stopping device: {self.__device_config["device_name"]}')

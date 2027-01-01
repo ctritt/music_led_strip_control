@@ -21,6 +21,7 @@ export default class EffectManager {
         this.allEffects = [];
 
         $.ajax('/api/resources/effects').done((data) => {
+            this._injectCustomEffects(data.custom || {});
             this.allEffects = [
                 ...Object.keys(data.special),
                 ...Object.keys(data.music),
@@ -33,6 +34,50 @@ export default class EffectManager {
                 });
             });
         })
+    }
+
+    /**
+     * Add saved custom effects to the dashboard lists.
+     * @param {Object.<string, {name: string, category: string}>} customEffects
+     */
+    _injectCustomEffects(customEffects) {
+        const lists = {
+            special: $('#dashboard-list-special').first(),
+            non_music: $('#dashboard-list-none-music'),
+            music: $('#dashboard-list-music')
+        };
+        const icons = {
+            special: 'fa-solid fa-wand-magic-sparkles',
+            non_music: 'fa-solid fa-palette',
+            music: 'fa-solid fa-music'
+        };
+        const editButton = '<i class="feather icon-edit edit_button" aria-hidden="true"></i>';
+        const activeIndicator = '<i class="active_indicator d-none" aria-hidden="true"></i>';
+
+        Object.entries(customEffects).forEach(([effectId, effect]) => {
+            if ($(`#${effectId}`).length) {
+                return;
+            }
+
+            const category = effect.category || 'non_music';
+            const list = lists[category] || lists.non_music;
+            const card = $(`
+                <div class="col-sm-6 col-md-4 col-lg-3 col-xl-2 mb-4">
+                    <div id="${effectId}" class="card m-auto h-100 dashboard_effect">
+                        <div class="card-block text-center">
+                            <i class="${icons[category] || icons.non_music}" aria-hidden="true"></i>
+                            <p class="mt-4 mb-0">${effect.name}</p>
+                        </div>
+                    </div>
+                </div>
+            `);
+            card.append(editButton).append(activeIndicator);
+            list.append(card);
+        });
+
+        $('.edit_button').off('click.customEffect').on('click.customEffect', e => {
+            window.location.href = `/effects/${$(e.currentTarget).siblings().get(0).id}`;
+        });
     }
 
     /**

@@ -11,6 +11,7 @@ from libs.webserver.messages import (
     ConfigFileNotFound,
     DeviceNotFound,
     DuplicateItem,
+    EffectNotFound,
     InvalidConfigFile,
     ScheduleLimitReached,
     ScheduleNotFound,
@@ -104,11 +105,13 @@ def apply_group_controls():
     effect_executer = Executer.instance.effect_executer
     if data_in["group"] == general_settings.all_devices_id:
         effect_out = effect_executer.set_active_effect_for_all(data_in["effect"])
+        if effect_out is EffectNotFound:
+            return EffectNotFound.as_response()
         applied_effect = effect_out["effect"]
         general_settings.refresh_device(general_settings.all_devices_id)
     else:
         effect_out = effect_executer.set_active_effect_for_multiple([{"device": device_id, "effect": data_in["effect"]} for device_id in devices])
-        if effect_out is DeviceNotFound or effect_out is DuplicateItem:
+        if effect_out is DeviceNotFound or effect_out is DuplicateItem or effect_out is EffectNotFound:
             return effect_out.as_response()
         applied_effect = data_in["effect"]
         for device_id in devices:

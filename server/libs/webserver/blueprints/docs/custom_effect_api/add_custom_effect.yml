@@ -1,0 +1,31 @@
+Save a generated variation as a new effect
+---
+tags:
+  - Effect
+
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required:
+          - variation
+        properties:
+          device:
+            type: string
+          variation:
+            type: object
+
+responses:
+  200:
+    description: OK
+
+  404:
+    description: Not Found
+
+  409:
+    description: Conflict. Maximum number of custom effects reached
+
+  422:
+    description: Unprocessable Entity

@@ -1,5 +1,5 @@
 import sys
-from time import sleep
+from time import monotonic, sleep
 
 from loguru import logger
 
@@ -87,7 +87,10 @@ class NotificationService:
         logger.debug("3. Wait")
         device_ready = False
         effect_ready = False
-        while processes_not_ready:
+        # Audio can fail to answer when no microphone is available. Do not leave
+        # later refreshes queued behind this wait.
+        refresh_deadline = monotonic() + 8
+        while processes_not_ready and monotonic() < refresh_deadline:
 
             # Check the notification queue of device_manager, if it is ready to continue.
             if (not self._notification_queue_device_manager_out.empty()):
@@ -105,6 +108,13 @@ class NotificationService:
 
             if device_ready and effect_ready:
                 processes_not_ready = False
+            else:
+                sleep(0.05)
+
+        if not device_ready:
+            logger.warning("Device manager did not finish config refresh.")
+        if not effect_ready:
+            logger.warning("Audio process did not finish config refresh.")
 
         # 4. Continue the processes.
         self._notification_queue_device_manager_in.put_blocking(

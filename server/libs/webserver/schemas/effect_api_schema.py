@@ -4,6 +4,14 @@ from libs.webserver.schemas.custom_types import valid_device_id_type, valid_grou
 _ALL_EFFECTS = [*effect_enum, "effect_off", "effect_random_cycle", "effect_random_music", "effect_random_non_music"]
 """ List of all possible effects. """
 
+_EFFECT_ID_SCHEMA = {
+    "anyOf": [
+        {"type": "string", "enum": [*_ALL_EFFECTS, "effect_custom_preview"]},
+        {"type": "string", "pattern": r"^effect_custom_[a-f0-9]{8}$"},
+    ]
+}
+""" Built-in effects, the preview slot, or a saved custom effect id. """
+
 
 DEVICE_ACTIVE_EFFECT_SCHEMA = {
     "type": "object",
@@ -20,10 +28,7 @@ SET_ACTIVE_EFFECT_SCHEMA = {
     "required": ["device", "effect"],
     "properties": {
         "device": valid_device_id_type,
-        "effect": {
-            "type": "string",
-            "enum": _ALL_EFFECTS,
-        },
+        "effect": _EFFECT_ID_SCHEMA,
     },
 }
 """ Schema for `POST /api/effect/active` with `device` and `effect` as request body keys. """
@@ -42,10 +47,7 @@ SET_ACTIVE_EFFECT_MULT_SCHEMA = {
                 "required": ["device", "effect"],
                 "properties": {
                     "device": valid_device_id_type,
-                    "effect": {
-                        "type": "string",
-                        "enum": _ALL_EFFECTS,
-                    },
+                    "effect": _EFFECT_ID_SCHEMA,
                 },
             },
         },
@@ -58,10 +60,7 @@ SET_ACTIVE_EFFECT_ALL_SCHEMA = {
     "type": "object",
     "required": ["effect"],
     "properties": {
-        "effect": {
-            "type": "string",
-            "enum": _ALL_EFFECTS,
-        },
+        "effect": _EFFECT_ID_SCHEMA,
     },
 }
 """ Schema for `POST /api/effect/active` with `effect` as a request body key. """

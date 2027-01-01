@@ -10,7 +10,6 @@ from loguru import logger
 
 from libs.config_service import ConfigService
 from libs.effect_item import EffectItem
-from libs.effects_enum import EffectsEnum
 from libs.notification_enum import NotificationEnum
 from libs.notification_item import NotificationItem
 from libs.webserver.messages import DeviceNotFound
@@ -101,7 +100,7 @@ class ExecuterBase:
 
     def put_into_effect_queue(self, device, effect):
         logger.debug("Preparing new EnumItem...")
-        effect_item = EffectItem(EffectsEnum[effect], device)
+        effect_item = EffectItem(effect, device)
         logger.debug(f"EnumItem prepared: {effect_item.effect_enum} {effect_item.device_id}")
 
         self.effects_queue.put(effect_item)

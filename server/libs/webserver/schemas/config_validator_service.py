@@ -106,6 +106,125 @@ schedule_time_pattern = r"^([01]\d|2[0-3]):[0-5]\d$"
 
 schedule_on_effect_enum = effect_enum
 
+custom_effect_id_schema = {
+    "type": "string",
+    "pattern": r"^effect_custom_[a-f0-9]{8}$"
+}
+
+custom_effect_definition_schema = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": [
+        "audio_reactive",
+        "category",
+        "colors",
+        "density",
+        "description",
+        "intensity",
+        "name",
+        "pattern",
+        "reverse",
+        "speed",
+        "summary",
+        "width"
+    ],
+    "properties": {
+        "audio_reactive": {"type": "boolean"},
+        "category": {"enum": ["special", "non_music", "music"]},
+        "colors": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                }
+            }
+        },
+        "density": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 1
+        },
+        "description": {
+            "type": "string",
+            "maxLength": 500
+        },
+        "intensity": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1
+        },
+        "name": valid_name_type,
+        "pattern": {
+            "enum": [
+                "bass_pulse",
+                "beat_flash",
+                "breathe",
+                "chase",
+                "comet",
+                "dual_wave",
+                "energy_wave",
+                "frequency_scroll",
+                "gradient_scroll",
+                "morph",
+                "palette_cycle",
+                "pulse",
+                "sparkle_burst",
+                "spectrum",
+                "strobe",
+                "twinkle",
+                "vu_meter",
+                "wave"
+            ]
+        },
+        "reverse": {"type": "boolean"},
+        "speed": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+        },
+        "summary": {
+            "type": "string",
+            "maxLength": 200
+        },
+        "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+        }
+    }
+}
+
+custom_effects_schema = {
+    "type": "object",
+    "additionalProperties": False,
+    "maxProperties": 100,
+    "minProperties": 0,
+    "patternProperties": {
+        r"^effect_custom_[a-f0-9]{8}$": custom_effect_definition_schema
+    }
+}
+
+last_effect_schema = {
+    "anyOf": [
+        {"enum": [*effect_enum, "effect_off", "effect_custom_preview"]},
+        custom_effect_id_schema
+    ]
+}
+
+schedule_on_effect_schema = {
+    "anyOf": [
+        {"enum": schedule_on_effect_enum},
+        custom_effect_id_schema
+    ]
+}
+
 # Schemas
 effect_schema = {
     "type": "object",
@@ -1409,9 +1528,7 @@ effect_schema = {
                 }
             }
         },
-        "last_effect": {
-            "enum": [*effect_enum, "effect_off"]
-        }
+        "last_effect": last_effect_schema
     }
 }
 
@@ -1656,9 +1773,7 @@ schedule_schema = {
             "type": "string",
             "pattern": schedule_time_pattern
         },
-        "on_effect": {
-            "enum": schedule_on_effect_enum
-        },
+        "on_effect": schedule_on_effect_schema,
         "on_time": {
             "type": "string",
             "pattern": schedule_time_pattern
@@ -1974,10 +2089,12 @@ definitions = {
 schema = {
     "type": "object",
     "additionalProperties": False,
-    "maxProperties": 9,
-    "minProperties": 9,
+    "maxProperties": 11,
+    "minProperties": 11,
     "required": [
         "colors",
+        "custom_effect_preview",
+        "custom_effects",
         "default_device",
         "development_config",
         "device_configs",
@@ -1989,6 +2106,13 @@ schema = {
     ],
     "properties": {
         "colors": colors_schema,
+        "custom_effect_preview": {
+            "anyOf": [
+                {"type": "null"},
+                custom_effect_definition_schema
+            ]
+        },
+        "custom_effects": custom_effects_schema,
         "default_device": device_schema,
         "development_config": development_config_schema,
         "device_configs": device_configs_schema,

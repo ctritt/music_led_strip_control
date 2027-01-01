@@ -1,0 +1,8 @@
+Return saved custom effects
+---
+tags:
+  - Effect
+
+responses:
+  200:
+    description: OK

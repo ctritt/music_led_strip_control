@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from apscheduler.triggers.cron import CronTrigger
+from libs.custom_effects import known_effect_ids
 from libs.schedule_utils import cron_days_for_off, cron_days_for_on, is_schedule_active, minutes_from_hhmm
 from libs.webserver.executer_base import ExecuterBase, update
 from libs.webserver.messages import BadRequest, DeviceNotFound, ScheduleLimitReached, ScheduleNotFound
@@ -229,6 +230,9 @@ class GeneralSettingsExecuter(ExecuterBase):
 
         if not self._target_exists(schedule["target"]):
             return DeviceNotFound
+
+        if schedule["on_effect"] not in known_effect_ids(self._config, include_preview=False):
+            return BadRequest
 
         return None
 

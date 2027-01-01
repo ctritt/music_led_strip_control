@@ -53,6 +53,12 @@ SET_GENERAL_SETTINGS_SCHEMA = {
 
 
 _ALL_EFFECTS = [*effect_enum, "effect_off", "effect_random_cycle", "effect_random_music", "effect_random_non_music"]
+_EFFECT_ID_SCHEMA = {
+    "anyOf": [
+        {"type": "string", "enum": _ALL_EFFECTS},
+        {"type": "string", "pattern": r"^effect_custom_[a-f0-9]{8}$"},
+    ]
+}
 
 _GROUP_OR_ALL_TYPE = {
     "anyOf": [
@@ -81,10 +87,7 @@ APPLY_GROUP_CONTROLS_SCHEMA = {
     "required": ["group", "effect", "brightness"],
     "properties": {
         "group": _GROUP_OR_ALL_TYPE,
-        "effect": {
-            "type": "string",
-            "enum": _ALL_EFFECTS,
-        },
+        "effect": _EFFECT_ID_SCHEMA,
         "brightness": {
             "type": "integer",
             "minimum": 0,

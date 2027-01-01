@@ -1,0 +1,18 @@
+Return one saved custom effect
+---
+tags:
+  - Effect
+
+parameters:
+  - name: effect_id
+    in: path
+    required: true
+    schema:
+      type: string
+
+responses:
+  200:
+    description: OK
+
+  404:
+    description: Not Found

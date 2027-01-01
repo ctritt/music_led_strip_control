@@ -3,7 +3,9 @@ from flask_login import login_required
 from jinja2 import TemplateNotFound
 
 from libs.app.home import blueprint
+from libs.custom_effects import is_saved_custom_effect
 from libs.webserver.executer import Executer
+from libs.webserver.messages import EffectNotFound
 
 
 @blueprint.get("/dashboard")
@@ -30,6 +32,17 @@ def route_effect_settings(template: str):
 
     try:
         segment = get_segment()
+        if is_saved_custom_effect(template):
+            custom_effect = Executer.instance.custom_effect_executer.get_custom_effect(template)
+            if custom_effect is EffectNotFound:
+                abort(404)
+            return render_template(
+                "home/effects/effect_custom.html",
+                segment=segment,
+                devices=devices,
+                groups=assigned_groups,
+                custom_effect=custom_effect,
+            )
         return render_template(f"home/effects/{template}.html", segment=segment, devices=devices, groups=assigned_groups)
     except TemplateNotFound:
         abort(404)

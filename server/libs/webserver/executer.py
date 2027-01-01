@@ -1,4 +1,5 @@
 from libs.webserver.blueprints.authentication_executer import AuthenticationExecuter
+from libs.webserver.blueprints.custom_effect_executer import CustomEffectExecuter
 from libs.webserver.blueprints.device_executer import DeviceExecuter
 from libs.webserver.blueprints.device_settings_executer import DeviceSettingsExecuter
 from libs.webserver.blueprints.effect_executer import EffectExecuter
@@ -20,6 +21,8 @@ class Executer:
         self.effect_executer = EffectExecuter(
             config_lock, notification_queue_in, notification_queue_out, effects_queue, py_audio)
         self.effect_settings_executer = EffectSettingsExecuter(
+            config_lock, notification_queue_in, notification_queue_out, effects_queue, py_audio)
+        self.custom_effect_executer = CustomEffectExecuter(
             config_lock, notification_queue_in, notification_queue_out, effects_queue, py_audio)
         self.general_executer = GeneralExecuter(
             config_lock, notification_queue_in, notification_queue_out, effects_queue, py_audio)

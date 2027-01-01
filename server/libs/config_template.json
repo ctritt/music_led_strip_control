@@ -1,5 +1,7 @@
 {
     "version": 3,
+    "custom_effect_preview": null,
+    "custom_effects": {},
     "colors": {
         "black": [
             0,

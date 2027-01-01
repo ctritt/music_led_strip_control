@@ -27,6 +27,8 @@
                 <li class="nav-item pcoded-hasmenu {{'pcoded-trigger' if 'effect_' in segment}}">
                     <a href="javascript:" class="nav-link"><span class="pcoded-micon"><i class="feather icon-edit"></i></span><span class="pcoded-mtext">Edit Effects</span></a>
                     <ul id="effect_list" class="pcoded-submenu">
+                        {{ nav_link('/effects/effect_create', 'Create Effect') }}
+
                         <li class="py-0 nav-item pcoded-menu-caption">
                             <label>Special Effects</label>
                         </li>

@@ -123,6 +123,10 @@ class ScheduleLimitReached(LimitReached):
     _message = "Schedule limit reached. Maximum amount of schedules is 100."
 
 
+class CustomEffectLimitReached(LimitReached):
+    _message = "Custom effect limit reached. Maximum amount of custom effects is 100."
+
+
 class AlreadyExists(_Message):
     _message = "Resource already exists."
     _code = HTTPStatus.CONFLICT.value
