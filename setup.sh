@@ -98,7 +98,7 @@ esac; done
 
 
 case "$GIT_BRANCH" in
-    master|dev_2.3)
+    master|develop|dev_2.3)
         ;;
     *)
         prompt -w "Branch '$GIT_BRANCH' not found. Falling back to 'master'."
