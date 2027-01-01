@@ -15,6 +15,7 @@ from libs.webserver.schemas.custom_effect_api_schema import (
     DELETE_CUSTOM_EFFECT_SCHEMA,
     DEMO_VARIATION_SCHEMA,
     GENERATE_VARIATIONS_SCHEMA,
+    UPDATE_CUSTOM_EFFECT_SCHEMA,
 )
 
 custom_effect_api = Blueprint("custom_effect_api", __name__)
@@ -94,6 +95,26 @@ def add_custom_effect():
         return CustomEffectLimitReached.as_response()
     if data_out is DeviceNotFound:
         return DeviceNotFound.as_response()
+    if data_out is BadRequest:
+        return BadRequest.as_response()
+    return jsonify(data_out)
+
+
+@custom_effect_api.put("/api/effects/custom")
+@login_required
+@swag_from("docs/custom_effect_api/update_custom_effect.yml")
+def update_custom_effect():
+    """Update the editable parameters of a saved custom effect."""
+    data_in = request.get_json()
+    if not validate_schema(data_in, UPDATE_CUSTOM_EFFECT_SCHEMA):
+        return UnprocessableEntity.as_response()
+
+    data_out = Executer.instance.custom_effect_executer.update_custom_effect(
+        data_in["effect"],
+        data_in["settings"],
+    )
+    if data_out is EffectNotFound:
+        return EffectNotFound.as_response()
     if data_out is BadRequest:
         return BadRequest.as_response()
     return jsonify(data_out)

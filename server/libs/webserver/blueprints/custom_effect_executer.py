@@ -5,6 +5,7 @@ from copy import deepcopy
 from libs.custom_effects import (
     MAX_CUSTOM_EFFECTS,
     PREVIEW_EFFECT_ID,
+    controls_for_pattern,
     is_saved_custom_effect,
     known_effect_ids,
     new_custom_effect_id,
@@ -44,7 +45,12 @@ class CustomEffectExecuter(ExecuterBase):
         definition = self._config["custom_effects"].get(effect_id)
         if definition is None:
             return EffectNotFound
-        return {"effect": effect_id, **deepcopy(definition)}
+        payload = deepcopy(definition)
+        return {
+            "effect": effect_id,
+            **payload,
+            "controls": controls_for_pattern(payload.get("pattern", "")),
+        }
 
     def demo_variation(self, device: str, variation: dict) -> dict | DeviceNotFound | BadRequest:
         """Apply a generated variation to the selected device, group, or all devices."""
@@ -99,6 +105,38 @@ class CustomEffectExecuter(ExecuterBase):
             "effect": effect_id,
             "device": activated_device,
             **definition,
+        }
+
+    def update_custom_effect(self, effect_id: str, settings: dict) -> dict | EffectNotFound | BadRequest:
+        """Update the editable parameters of a saved custom effect."""
+        self._ensure_custom_effect_config()
+        existing = self._config["custom_effects"].get(effect_id)
+        if existing is None:
+            return EffectNotFound
+
+        merged = {
+            **existing,
+            **settings,
+            "pattern": existing["pattern"],
+            "category": existing["category"],
+            "description": existing.get("description", ""),
+        }
+        definition = sanitize_definition(
+            merged,
+            existing["category"],
+            existing.get("description", ""),
+            existing.get("name", "Custom Effect"),
+        )
+        if definition is None:
+            return BadRequest
+
+        self._config["custom_effects"][effect_id] = definition
+        self.save_config()
+        self.refresh_device(self.all_devices_id)
+        return {
+            "effect": effect_id,
+            **definition,
+            "controls": controls_for_pattern(definition["pattern"]),
         }
 
     def delete_custom_effect(self, effect_id: str) -> dict | EffectNotFound:

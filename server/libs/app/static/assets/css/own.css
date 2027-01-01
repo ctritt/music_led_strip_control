@@ -367,6 +367,27 @@ select.gradients {
     display: inline-block;
 }
 
+.custom_effect_color_inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.custom_effect_color_row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.custom_effect_color_input {
+    width: 3.5rem;
+    height: 2.2rem;
+    padding: 0.15rem;
+    border: 1px solid #ced4da;
+    border-radius: 0.25rem;
+    background: transparent;
+}
+
 .variation_card {
     border: 1px solid #e2e8f0;
 }

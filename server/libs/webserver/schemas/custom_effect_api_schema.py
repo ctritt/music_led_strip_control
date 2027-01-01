@@ -73,6 +73,31 @@ ADD_CUSTOM_EFFECT_SCHEMA = {
     },
 }
 
+UPDATE_CUSTOM_EFFECT_SCHEMA = {
+    "type": "object",
+    "required": ["effect", "settings"],
+    "additionalProperties": False,
+    "properties": {
+        "effect": {
+            "type": "string",
+            "pattern": r"^effect_custom_[a-f0-9]{8}$",
+        },
+        "settings": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "name": {"type": "string", "minLength": 1, "maxLength": 75},
+                "colors": VARIATION_SCHEMA["properties"]["colors"],
+                "speed": VARIATION_SCHEMA["properties"]["speed"],
+                "intensity": VARIATION_SCHEMA["properties"]["intensity"],
+                "density": VARIATION_SCHEMA["properties"]["density"],
+                "width": VARIATION_SCHEMA["properties"]["width"],
+                "reverse": VARIATION_SCHEMA["properties"]["reverse"],
+            },
+        },
+    },
+}
+
 DELETE_CUSTOM_EFFECT_SCHEMA = {
     "type": "object",
     "required": ["effect"],

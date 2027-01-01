@@ -1,0 +1,32 @@
+Update the editable parameters of a saved custom effect
+---
+tags:
+  - Effect
+
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required:
+          - effect
+          - settings
+        properties:
+          effect:
+            type: string
+          settings:
+            type: object
+
+responses:
+  200:
+    description: OK
+
+  400:
+    description: Bad Request
+
+  404:
+    description: Not Found
+
+  422:
+    description: Unprocessable Entity

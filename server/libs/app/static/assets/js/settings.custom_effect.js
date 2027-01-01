@@ -25,6 +25,30 @@ $(() => {
         });
     }
 
+    $('input[type=range]').on('input', e => {
+        $(`span[for='${$(e.currentTarget).attr('id')}']`).text(e.currentTarget.value);
+    });
+
+    $('#custom_effect_colors').on('click', '.remove_color_btn', (event) => {
+        if ($('#custom_effect_colors .custom_effect_color_row').length <= 1) {
+            new Toast('Keep at least one color.').error();
+            return;
+        }
+        $(event.currentTarget).closest('.custom_effect_color_row').remove();
+    });
+
+    $('#add_color_btn').on('click', () => {
+        if ($('#custom_effect_colors .custom_effect_color_row').length >= 6) {
+            new Toast('A custom effect can use up to 6 colors.').error();
+            return;
+        }
+        $('#custom_effect_colors').append(colorRowHtml('#00a0ff'));
+    });
+
+    $('#save_btn').on('click', () => {
+        saveCustomEffect();
+    });
+
     $('#demo_custom_effect_btn').on('click', () => {
         demoCustomEffect();
     });
@@ -33,6 +57,72 @@ $(() => {
         deleteCustomEffect();
     });
 });
+
+const colorRowHtml = (hexColor) => `
+    <div class="custom_effect_color_row">
+        <input type="color" class="custom_effect_color_input" value="${hexColor}">
+        <button type="button" class="btn btn-secondary btn-sm remove_color_btn">Remove</button>
+    </div>
+`;
+
+const hexToRgb = (hexColor) => {
+    const value = hexColor.replace('#', '');
+    return [
+        parseInt(value.slice(0, 2), 16),
+        parseInt(value.slice(2, 4), 16),
+        parseInt(value.slice(4, 6), 16)
+    ];
+};
+
+const collectSettings = () => {
+    const colors = [];
+    $('#custom_effect_colors .custom_effect_color_input').each((_, input) => {
+        colors.push(hexToRgb(input.value));
+    });
+    const settings = {
+        name: $('#custom_effect_name').val().trim(),
+        colors
+    };
+
+    $('#settingsForm .setting_input').each((_, input) => {
+        const field = $(input);
+        const key = field.attr('id');
+        if (field.is(':checkbox')) {
+            settings[key] = field.prop('checked');
+        } else if (field.attr('type') === 'range') {
+            settings[key] = Number(field.val());
+        }
+    });
+
+    if (settings.width !== undefined) {
+        settings.width = Math.round(settings.width);
+    }
+    return settings;
+};
+
+const saveCustomEffect = () => {
+    const effectId = $('#custom_effect_id').val();
+    const settings = collectSettings();
+    if (!settings.name) {
+        new Toast('Enter a name for the effect.').error();
+        return;
+    }
+
+    $.ajax({
+        url: '/api/effects/custom',
+        type: 'PUT',
+        data: JSON.stringify({ effect: effectId, settings }),
+        contentType: 'application/json;charset=UTF-8'
+    }).done((response) => {
+        $('#custom_effect_heading').text(response.name);
+        $('#custom_effect_breadcrumb').text(response.name);
+        document.title = `MLSC | ${response.name}`;
+        new Toast('Effect settings saved.').success();
+    }).fail((data) => {
+        console.log(data.responseText);
+        new Toast('Error while saving effect settings.').error();
+    });
+};
 
 const buildActiveEffectPayload = (deviceId, effect) => {
     if (deviceId === 'all_devices') {

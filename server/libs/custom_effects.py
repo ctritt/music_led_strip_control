@@ -42,6 +42,51 @@ PATTERNS_BY_CATEGORY = {
     "special": SPECIAL_PATTERNS,
 }
 
+_CONTROL_META = {
+    "speed": {"id": "speed", "label": "Speed", "type": "range", "min": 1, "max": 100, "step": 1},
+    "intensity": {"id": "intensity", "label": "Intensity", "type": "range", "min": 0.1, "max": 1, "step": 0.05},
+    "density": {"id": "density", "label": "Density", "type": "range", "min": 0.05, "max": 1, "step": 0.05},
+    "width": {"id": "width", "label": "Length", "type": "range", "min": 1, "max": 40, "step": 1},
+    "reverse": {"id": "reverse", "label": "Reverse", "type": "checkbox"},
+    "colors": {"id": "colors", "label": "Colors", "type": "colors"},
+}
+
+_PATTERN_CONTROLS = {
+    "gradient_scroll": ("speed", "intensity", "width", "reverse", "colors"),
+    "pulse": ("speed", "intensity", "colors"),
+    "chase": ("speed", "intensity", "width", "reverse", "colors"),
+    "twinkle": ("speed", "intensity", "density", "colors"),
+    "wave": ("speed", "intensity", "width", "reverse", "colors"),
+    "strobe": ("speed", "intensity", "colors"),
+    "breathe": ("speed", "intensity", "colors"),
+    "comet": ("speed", "intensity", "width", "reverse", "colors"),
+    "spectrum": ("intensity", "density", "colors"),
+    "bass_pulse": ("speed", "intensity", "colors"),
+    "beat_flash": ("speed", "intensity", "density", "colors"),
+    "vu_meter": ("intensity", "width", "colors"),
+    "frequency_scroll": ("speed", "intensity", "reverse", "colors"),
+    "energy_wave": ("speed", "intensity", "width", "colors"),
+    "palette_cycle": ("speed", "intensity", "colors"),
+    "sparkle_burst": ("speed", "intensity", "density", "width", "colors"),
+    "dual_wave": ("speed", "intensity", "width", "reverse", "colors"),
+    "morph": ("speed", "intensity", "width", "colors"),
+}
+
+_PATTERN_LABELS = {
+    "gradient_scroll": {"width": "Gradient Width"},
+    "chase": {"width": "Tail Length"},
+    "twinkle": {"density": "Sparkle Density"},
+    "wave": {"width": "Wavelength"},
+    "comet": {"width": "Tail Length"},
+    "spectrum": {"density": "Sensitivity"},
+    "beat_flash": {"density": "Decay"},
+    "vu_meter": {"width": "Bar Length"},
+    "energy_wave": {"width": "Wavelength"},
+    "sparkle_burst": {"density": "Sparkle Density", "width": "Burst Length"},
+    "dual_wave": {"width": "Wavelength"},
+    "morph": {"width": "Blend Width"},
+}
+
 _KEYWORD_COLORS = {
     "ocean": [[0, 70, 160], [0, 170, 210], [170, 230, 255]],
     "sea": [[0, 70, 160], [0, 170, 210], [170, 230, 255]],
@@ -111,6 +156,19 @@ def new_custom_effect_id(existing_ids: set[str] | dict) -> str:
 def patterns_for_category(category: str) -> tuple[str, ...]:
     """Return the allowed renderer patterns for a category."""
     return PATTERNS_BY_CATEGORY.get(category, NON_MUSIC_PATTERNS)
+
+
+def controls_for_pattern(pattern: str) -> list[dict]:
+    """Return the editable controls that apply to a custom effect pattern."""
+    control_ids = _PATTERN_CONTROLS.get(pattern, ("speed", "intensity", "colors"))
+    labels = _PATTERN_LABELS.get(pattern, {})
+    controls = []
+    for control_id in control_ids:
+        control = dict(_CONTROL_META[control_id])
+        if control_id in labels:
+            control["label"] = labels[control_id]
+        controls.append(control)
+    return controls
 
 
 def clamp(value: float, minimum: float, maximum: float) -> float:

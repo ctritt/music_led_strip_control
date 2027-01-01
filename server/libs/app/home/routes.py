@@ -3,7 +3,7 @@ from flask_login import login_required
 from jinja2 import TemplateNotFound
 
 from libs.app.home import blueprint
-from libs.custom_effects import is_saved_custom_effect
+from libs.custom_effects import controls_for_pattern, is_saved_custom_effect
 from libs.webserver.executer import Executer
 from libs.webserver.messages import EffectNotFound
 
@@ -42,6 +42,7 @@ def route_effect_settings(template: str):
                 devices=devices,
                 groups=assigned_groups,
                 custom_effect=custom_effect,
+                custom_effect_controls=controls_for_pattern(custom_effect.get("pattern", "")),
             )
         return render_template(f"home/effects/{template}.html", segment=segment, devices=devices, groups=assigned_groups)
     except TemplateNotFound:

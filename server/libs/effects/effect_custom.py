@@ -40,6 +40,8 @@ class EffectCustom(Effect):
             audio_level, beat = self._read_audio()
 
         self._phase = (self._phase + (speed / 80.0) * direction) % max(self.led_count, 1)
+        if definition.get("audio_reactive") or definition.get("category") == "music":
+            self._flash *= 0.7 + density * 0.25
         output = self._render_pattern(
             pattern,
             colors,
@@ -49,6 +51,7 @@ class EffectCustom(Effect):
             audio_level,
             beat,
             direction,
+            speed,
         )
         output = np.clip(output * intensity, 0, 255)
         self.queue_output_array_blocking(output)
@@ -81,7 +84,7 @@ class EffectCustom(Effect):
             level = 0.25 + 0.15 * np.sin(self._phase / 3.0)
         return level, beat
 
-    def _render_pattern(self, pattern, colors, intensity, density, width, audio_level, beat, direction):
+    def _render_pattern(self, pattern, colors, intensity, density, width, audio_level, beat, direction, speed):
         """Dispatch to the renderer for a generated pattern."""
         renderers = {
             "gradient_scroll": self._gradient_scroll,
@@ -104,7 +107,7 @@ class EffectCustom(Effect):
             "morph": self._morph,
         }
         renderer = renderers.get(pattern, self._gradient_scroll)
-        return renderer(colors, intensity, density, width, audio_level, beat, direction)
+        return renderer(colors, intensity, density, width, audio_level, beat, direction, speed)
 
     def _color_at(self, colors, position):
         """Interpolate a palette color for a normalized position."""
@@ -124,20 +127,25 @@ class EffectCustom(Effect):
             output[:, index] = color
         return output
 
-    def _gradient_scroll(self, colors, intensity, density, width, audio_level, beat, direction):
-        return self._fill_gradient(colors, self._phase / max(self.led_count, 1))
+    def _gradient_scroll(self, colors, intensity, density, width, audio_level, beat, direction, speed):
+        output = np.zeros((3, self.led_count))
+        span = max(width, 1)
+        offset = self._phase / max(self.led_count, 1)
+        for index in range(self.led_count):
+            output[:, index] = self._color_at(colors, (index / span) + offset)
+        return output
 
-    def _pulse(self, colors, intensity, density, width, audio_level, beat, direction):
+    def _pulse(self, colors, intensity, density, width, audio_level, beat, direction, speed):
         brightness = 0.25 + 0.75 * (0.5 + 0.5 * np.sin(self._phase / 2.0))
         color = self._color_at(colors, (self._phase / max(self.led_count, 1)) % 1.0)
         return np.tile(color.reshape(3, 1) * brightness, (1, self.led_count))
 
-    def _breathe(self, colors, intensity, density, width, audio_level, beat, direction):
+    def _breathe(self, colors, intensity, density, width, audio_level, beat, direction, speed):
         brightness = 0.15 + 0.85 * (0.5 + 0.5 * np.sin(self._phase / 4.0))
         output = self._fill_gradient(colors, 0)
         return output * brightness
 
-    def _chase(self, colors, intensity, density, width, audio_level, beat, direction):
+    def _chase(self, colors, intensity, density, width, audio_level, beat, direction, speed):
         output = np.zeros((3, self.led_count))
         head = int(self._phase) % self.led_count
         for offset in range(width):
@@ -146,12 +154,12 @@ class EffectCustom(Effect):
             output[:, index] = self._color_at(colors, offset / max(width, 1)) * fade
         return output
 
-    def _comet(self, colors, intensity, density, width, audio_level, beat, direction):
-        output = self._chase(colors, intensity, density, max(width * 2, 4), audio_level, beat, direction)
+    def _comet(self, colors, intensity, density, width, audio_level, beat, direction, speed):
+        output = self._chase(colors, intensity, density, max(width * 2, 4), audio_level, beat, direction, speed)
         return gaussian_filter1d(output, sigma=1.1, axis=1)
 
-    def _twinkle_pattern(self, colors, intensity, density, width, audio_level, beat, direction):
-        self._twinkle *= 0.86
+    def _twinkle_pattern(self, colors, intensity, density, width, audio_level, beat, direction, speed):
+        self._twinkle *= max(0.7, 0.95 - speed / 400.0)
         sparks = max(1, int(self.led_count * density * 0.08))
         for _ in range(sparks):
             if np.random.rand() <= density:
@@ -159,61 +167,64 @@ class EffectCustom(Effect):
                 self._twinkle[:, index] = self._color_at(colors, np.random.rand())
         return self._twinkle.copy()
 
-    def _wave(self, colors, intensity, density, width, audio_level, beat, direction):
+    def _wave(self, colors, intensity, density, width, audio_level, beat, direction, speed):
         output = np.zeros((3, self.led_count))
         for index in range(self.led_count):
             wave = 0.5 + 0.5 * np.sin((index / max(width, 1)) + self._phase / 2.0)
             output[:, index] = self._color_at(colors, index / max(self.led_count - 1, 1)) * wave
         return output
 
-    def _strobe(self, colors, intensity, density, width, audio_level, beat, direction):
+    def _strobe(self, colors, intensity, density, width, audio_level, beat, direction, speed):
         on = int(self._phase) % 2 == 0
         if not on:
             return np.zeros((3, self.led_count))
         color = self._color_at(colors, (int(self._phase) // 2) / 8.0)
         return np.tile(color.reshape(3, 1), (1, self.led_count))
 
-    def _spectrum(self, colors, intensity, density, width, audio_level, beat, direction):
+    def _spectrum(self, colors, intensity, density, width, audio_level, beat, direction, speed):
         output = self._fill_gradient(colors, 0)
-        lit = int(self.led_count * np.clip(audio_level, 0.05, 1))
+        lit = int(self.led_count * np.clip(audio_level * (0.4 + density), 0.05, 1))
         output[:, lit:] = 0
         return output
 
-    def _bass_pulse(self, colors, intensity, density, width, audio_level, beat, direction):
-        brightness = np.clip(0.15 + audio_level, 0, 1)
+    def _bass_pulse(self, colors, intensity, density, width, audio_level, beat, direction, speed):
+        pulse = 0.85 + 0.15 * np.sin(self._phase / 2.0)
+        brightness = np.clip((0.15 + audio_level) * pulse, 0, 1)
         color = colors[0] * brightness
         return np.tile(color.reshape(3, 1), (1, self.led_count))
 
-    def _beat_flash(self, colors, intensity, density, width, audio_level, beat, direction):
+    def _beat_flash(self, colors, intensity, density, width, audio_level, beat, direction, speed):
         base = self._fill_gradient(colors, self._phase / max(self.led_count, 1)) * 0.25
         flash_color = self._color_at(colors, 0.8)
         return base + np.tile(flash_color.reshape(3, 1) * self._flash, (1, self.led_count))
 
-    def _vu_meter(self, colors, intensity, density, width, audio_level, beat, direction):
+    def _vu_meter(self, colors, intensity, density, width, audio_level, beat, direction, speed):
         output = np.zeros((3, self.led_count))
         lit = int(self.led_count * np.clip(audio_level, 0, 1))
+        bar = max(width, 1)
         for index in range(lit):
-            output[:, index] = self._color_at(colors, index / max(self.led_count - 1, 1))
+            output[:, index] = self._color_at(colors, (index % bar) / bar)
         return output
 
-    def _frequency_scroll(self, colors, intensity, density, width, audio_level, beat, direction):
+    def _frequency_scroll(self, colors, intensity, density, width, audio_level, beat, direction, speed):
         self._scroll *= 0.72
-        self._scroll = np.roll(self._scroll, direction, axis=1)
+        steps = max(1, int(speed / 20))
+        self._scroll = np.roll(self._scroll, direction * steps, axis=1)
         color = self._color_at(colors, audio_level) * np.clip(audio_level + self._flash, 0, 1)
         insert_at = 0 if direction > 0 else -1
         self._scroll[:, insert_at] = color
         return self._scroll.copy()
 
-    def _energy_wave(self, colors, intensity, density, width, audio_level, beat, direction):
-        output = self._wave(colors, intensity, density, width, audio_level, beat, direction)
+    def _energy_wave(self, colors, intensity, density, width, audio_level, beat, direction, speed):
+        output = self._wave(colors, intensity, density, width, audio_level, beat, direction, speed)
         return output * np.clip(0.3 + audio_level, 0, 1.2)
 
-    def _palette_cycle(self, colors, intensity, density, width, audio_level, beat, direction):
+    def _palette_cycle(self, colors, intensity, density, width, audio_level, beat, direction, speed):
         color = self._color_at(colors, (self._phase / max(self.led_count, 1)) % 1.0)
         return np.tile(color.reshape(3, 1), (1, self.led_count))
 
-    def _sparkle_burst(self, colors, intensity, density, width, audio_level, beat, direction):
-        output = self._twinkle_pattern(colors, intensity, density, width, audio_level, beat, direction)
+    def _sparkle_burst(self, colors, intensity, density, width, audio_level, beat, direction, speed):
+        output = self._twinkle_pattern(colors, intensity, density, width, audio_level, beat, direction, speed)
         if int(self._phase) % max(int(12 - density * 8), 2) == 0:
             center = np.random.randint(0, self.led_count)
             for offset in range(-width, width + 1):
@@ -222,13 +233,13 @@ class EffectCustom(Effect):
                     output[:, index] = self._color_at(colors, abs(offset) / max(width, 1))
         return output
 
-    def _dual_wave(self, colors, intensity, density, width, audio_level, beat, direction):
-        first = self._wave(colors, intensity, density, width, audio_level, beat, direction)
-        second = self._wave(colors[::-1], intensity, density, max(width - 1, 1), audio_level, beat, direction)
+    def _dual_wave(self, colors, intensity, density, width, audio_level, beat, direction, speed):
+        first = self._wave(colors, intensity, density, width, audio_level, beat, direction, speed)
+        second = self._wave(colors[::-1], intensity, density, max(width - 1, 1), audio_level, beat, direction, speed)
         return np.clip(first * 0.7 + second * 0.5, 0, 255)
 
-    def _morph(self, colors, intensity, density, width, audio_level, beat, direction):
-        blend = 0.5 + 0.5 * np.sin(self._phase / 5.0)
+    def _morph(self, colors, intensity, density, width, audio_level, beat, direction, speed):
+        blend = 0.5 + 0.5 * np.sin(self._phase / max(width / 2.0, 1.0))
         first = self._fill_gradient(colors, 0)
         second = self._fill_gradient(colors, 0.5)
         return first * (1 - blend) + second * blend
