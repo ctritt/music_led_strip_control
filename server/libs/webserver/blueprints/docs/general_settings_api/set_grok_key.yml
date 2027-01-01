@@ -1,0 +1,28 @@
+Save an encrypted Grok API key
+---
+tags:
+  - Settings
+
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required:
+          - api_key
+        properties:
+          api_key:
+            type: string
+            minLength: 16
+            maxLength: 256
+
+responses:
+  200:
+    description: OK
+
+  400:
+    description: Bad Request
+
+  422:
+    description: Unprocessable Entity

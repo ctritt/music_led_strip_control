@@ -92,10 +92,13 @@ const generateVariations = () => {
 };
 
 const renderVariations = (response) => {
+    const modelLabel = response.model ? ` (${response.model})` : '';
+    const usedGrok = response.source === 'grok' || (response.model || '').startsWith('grok');
     const sourceText = {
-        local_ai: `Created with local AI${response.model ? ` (${response.model})` : ''}.`,
-        mixed: `Created with local AI${response.model ? ` (${response.model})` : ''}, with extra local variations to complete the set.`,
-        local_generator: 'Local AI did not return usable variations, so three local variations were created from the description.'
+        grok: `Created with Grok${modelLabel}.`,
+        local_ai: `Created with local AI${modelLabel}.`,
+        mixed: `Created with ${usedGrok ? 'Grok' : 'local AI'}${modelLabel}, with extra local variations to complete the set.`,
+        local_generator: 'AI did not return usable variations, so three local variations were created from the description.'
     };
 
     $('#variation_source').text(sourceText[response.source] || sourceText.local_generator);

@@ -1,0 +1,8 @@
+Clear the stored Grok API key
+---
+tags:
+  - Settings
+
+responses:
+  200:
+    description: OK

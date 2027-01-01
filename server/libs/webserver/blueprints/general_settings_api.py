@@ -3,6 +3,7 @@ from json import JSONDecodeError, dumps, loads
 from flask import Blueprint, jsonify, request, send_file
 from flask_login import login_required
 from flask_openapi import swag_from
+from libs.secret_store import SecretStore
 from libs.webserver.executer import Executer
 from libs.webserver.executer_base import validate_schema
 from libs.webserver.messages import (
@@ -25,6 +26,7 @@ from libs.webserver.schemas.general_settings_api_schema import (
     GET_GROUP_CONTROLS_SCHEMA,
     ONE_GENERAL_SETTING_SCHEMA,
     SET_GENERAL_SETTINGS_SCHEMA,
+    SET_GROK_API_KEY_SCHEMA,
     UPDATE_SCHEDULE_SCHEMA,
 )
 from loguru import logger
@@ -196,6 +198,40 @@ def delete_schedule():
         return ScheduleNotFound.as_response()
 
     return jsonify(data_out)
+
+
+@general_settings_api.get("/api/settings/grok-key")
+@login_required
+@swag_from("docs/general_settings_api/get_grok_key.yml")
+def get_grok_key():
+    """Return whether a Grok API key is configured, without returning the key."""
+    return jsonify(SecretStore().grok_key_status())
+
+
+@general_settings_api.post("/api/settings/grok-key")
+@login_required
+@swag_from("docs/general_settings_api/set_grok_key.yml")
+def set_grok_key():
+    """Encrypt and store a Grok API key."""
+    data_in = request.get_json()
+
+    if not validate_schema(data_in, SET_GROK_API_KEY_SCHEMA):
+        return UnprocessableEntity.as_response()
+
+    if not SecretStore().set_grok_api_key(data_in["api_key"]):
+        return BadRequest.as_response()
+
+    return jsonify(SecretStore().grok_key_status())
+
+
+@general_settings_api.delete("/api/settings/grok-key")
+@login_required
+@swag_from("docs/general_settings_api/delete_grok_key.yml")
+def delete_grok_key():
+    """Clear the stored Grok API key."""
+    secret_store = SecretStore()
+    secret_store.clear_grok_api_key()
+    return jsonify(secret_store.grok_key_status())
 
 
 @general_settings_api.delete("/api/settings/general")

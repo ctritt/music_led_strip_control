@@ -13,4 +13,5 @@ icmplib==3.0.4
 Flask-OpenAPI3-UI==2.3.0
 jsonschema==4.26.0
 APScheduler==3.11.2
+cryptography==46.0.7
 psutil

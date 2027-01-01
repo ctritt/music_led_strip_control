@@ -1,0 +1,25 @@
+Return whether a Grok API key is configured
+---
+tags:
+  - Settings
+
+responses:
+  200:
+    description: OK
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - configured
+            - stored
+            - source
+          properties:
+            configured:
+              type: boolean
+            stored:
+              type: boolean
+            source:
+              type: string
+              nullable: true
+              enum: [environment, stored, null]

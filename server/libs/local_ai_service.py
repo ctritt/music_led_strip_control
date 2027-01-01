@@ -8,6 +8,7 @@ from urllib.request import Request, urlopen
 from loguru import logger
 
 from libs.custom_effects import generate_local_variations, patterns_for_category, sanitize_definition
+from libs.secret_store import SecretStore
 
 _LM_STUDIO_URLS = (
     "http://127.0.0.1:1235/v1",
@@ -15,19 +16,25 @@ _LM_STUDIO_URLS = (
 )
 _OLLAMA_TAGS_URL = "http://127.0.0.1:11434/api/tags"
 _OLLAMA_CHAT_URL = "http://127.0.0.1:11434/api/chat"
+_GROK_RESPONSES_URL = "https://api.grok.com/v1/responses"
+_GROK_MODEL = "grok-4.7"
 _REQUEST_TIMEOUT = 45
+_GROK_TIMEOUT = 60
 _SKIP_MODEL_MARKERS = ("embed", "embedding", "nomic")
 _PREFERRED_MODEL_MARKERS = ("qwen", "llama", "mistral", "gemma", "phi", "instruct", "chat")
 _SPECIALIST_MODEL_MARKERS = ("cyber", "security", "lily", "seneca", "baron")
 
 
 class LocalAIService:
-    """Generate effect variations with a local OpenAI-compatible or Ollama server."""
+    """Generate effect variations with Grok, then a local OpenAI-compatible or Ollama server."""
+
+    def __init__(self, secret_store: SecretStore | None = None) -> None:
+        self._secret_store = secret_store or SecretStore()
 
     def generate_variations(self, description: str, category: str) -> dict:
-        """Return three sanitized variations, using local AI when it produces usable JSON."""
+        """Return three sanitized variations, using Grok or local AI when they produce usable JSON."""
         prompt = self._build_prompt(description, category)
-        ai_result = self._try_local_ai(prompt)
+        ai_result = self._try_grok(prompt) or self._try_local_ai(prompt)
         variations = []
         parsed = []
         source = "local_generator"
@@ -37,7 +44,7 @@ class LocalAIService:
             parsed = self._parse_variations(ai_result["content"], category, description)
             if parsed:
                 variations = parsed
-                source = "local_ai"
+                source = ai_result.get("source", "local_ai")
                 model = ai_result["model"]
 
         if len(variations) < 3:
@@ -47,9 +54,9 @@ class LocalAIService:
                     break
                 if variation and variation["name"] not in {item["name"] for item in variations}:
                     variations.append(variation)
-            if source == "local_ai" and len(variations) > len(parsed):
+            if source in {"grok", "local_ai"} and len(variations) > len(parsed):
                 source = "mixed"
-            elif source != "local_ai":
+            elif source not in {"grok", "local_ai"}:
                 source = "local_generator"
 
         return {
@@ -58,6 +65,51 @@ class LocalAIService:
             "model": model,
         }
 
+    def _try_grok(self, prompt: str) -> dict | None:
+        """Call the Grok Responses API when an API key is configured."""
+        api_key = self._secret_store.get_grok_api_key()
+        if not api_key:
+            return None
+
+        body = {
+            "model": _GROK_MODEL,
+            "instructions": "You design LED strip effects. Reply with JSON only.",
+            "input": prompt,
+            "temperature": 0.7,
+            "max_output_tokens": 1800,
+            "store": False,
+            "text": {"format": {"type": "json_object"}},
+        }
+        payload = self._post_json(
+            _GROK_RESPONSES_URL,
+            body,
+            headers={"Authorization": f"Bearer {api_key}"},
+            timeout=_GROK_TIMEOUT,
+        )
+        content = self._grok_output_text(payload) if payload else None
+        if content and self._extract_json(content) is not None:
+            return {"content": content, "model": payload.get("model") or _GROK_MODEL, "source": "grok"}
+        if content:
+            logger.warning("Grok returned text that was not usable effect JSON.")
+        return None
+
+    @staticmethod
+    def _grok_output_text(payload: dict) -> str | None:
+        """Extract visible text from a Grok Responses API payload."""
+        output_text = payload.get("output_text")
+        if isinstance(output_text, str) and output_text.strip():
+            return output_text.strip()
+
+        chunks = [
+            str(part["text"])
+            for item in payload.get("output") or []
+            if isinstance(item, dict) and item.get("type") == "message"
+            for part in item.get("content") or []
+            if isinstance(part, dict) and part.get("type") in {"output_text", "text"} and part.get("text")
+        ]
+        text = "\n".join(chunks).strip()
+        return text or None
+
     def _try_local_ai(self, prompt: str) -> dict | None:
         """Call the first reachable local AI server that returns text."""
         for base_url in _LM_STUDIO_URLS:
@@ -65,13 +117,13 @@ class LocalAIService:
             for model in models:
                 content = self._chat_openai(base_url, model, prompt)
                 if content and self._extract_json(content) is not None:
-                    return {"content": content, "model": model}
+                    return {"content": content, "model": model, "source": "local_ai"}
 
         ollama_models = self._list_ollama_models()
         for model in ollama_models:
             content = self._chat_ollama(model, prompt)
             if content:
-                return {"content": content, "model": model}
+                return {"content": content, "model": model, "source": "local_ai"}
 
         return None
 
@@ -240,17 +292,23 @@ class LocalAIService:
         except (URLError, HTTPError, TimeoutError, json.JSONDecodeError, OSError):
             return None
 
-    def _post_json(self, url: str, body: dict) -> dict | None:
-        """POST JSON to a local server, returning None on failure."""
+    def _post_json(self, url: str, body: dict, headers: dict | None = None, timeout: int = _REQUEST_TIMEOUT) -> dict | None:
+        """POST JSON, returning None on failure. Authorization headers are never logged."""
+        request_headers = {"Content-Type": "application/json"}
+        if headers:
+            request_headers.update(headers)
         request = Request(
             url,
             data=json.dumps(body).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers=request_headers,
             method="POST",
         )
         try:
-            with urlopen(request, timeout=_REQUEST_TIMEOUT) as response:
+            with urlopen(request, timeout=timeout) as response:
                 return json.loads(response.read().decode("utf-8"))
-        except (URLError, HTTPError, TimeoutError, json.JSONDecodeError, OSError) as error:
-            logger.warning(f"Local AI request failed for {url}: {error}")
+        except HTTPError as error:
+            logger.warning(f"AI request failed for {url} with status {error.code}.")
+            return None
+        except (URLError, TimeoutError, json.JSONDecodeError, OSError) as error:
+            logger.warning(f"AI request failed for {url}: {error}")
             return None

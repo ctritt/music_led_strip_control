@@ -72,6 +72,62 @@ $(() => {
     }
 
     /**
+     * Show whether a Grok API key is configured. The key itself is never returned.
+     * @param {{configured: boolean, stored: boolean, source: string|null}} status
+     */
+    const populateGrokKeyStatus = (status) => {
+        const statusText = {
+            environment: 'Using the Grok API key from the environment.',
+            stored: 'A Grok API key is saved.',
+        };
+        $('#grok_key_status').text(statusText[status.source] || 'No Grok API key is saved. Create Effect will use local AI.');
+        $('#GROK_API_KEY').attr('placeholder', status.stored ? 'Enter a new key to replace the saved key' : 'Paste a Grok API key');
+        $('#clear_grok_key_btn').prop('disabled', !status.stored);
+        $('#GROK_API_KEY').val('');
+    }
+
+    /**
+     * Save a Grok API key without putting it in the general settings form.
+     */
+    const saveGrokKey = () => {
+        const apiKey = $('#GROK_API_KEY').val().trim();
+        if (apiKey.length < 16) {
+            new Toast('Enter a Grok API key before saving.').error();
+            return;
+        }
+
+        $.ajax({
+            url: '/api/settings/grok-key',
+            type: 'POST',
+            data: JSON.stringify({ api_key: apiKey }),
+            contentType: 'application/json;charset=UTF-8'
+        }).done((data) => {
+            populateGrokKeyStatus(data);
+            new Toast('Grok API key saved.').success();
+        }).fail((data) => {
+            console.log(`Error while saving the Grok API key. Error:\n\n${data.responseText}`);
+            new Toast('Error while saving the Grok API key.').error();
+        });
+    }
+
+    /**
+     * Clear the stored Grok API key.
+     */
+    const clearGrokKey = () => {
+        $.ajax({
+            url: '/api/settings/grok-key',
+            type: 'DELETE',
+            contentType: 'application/json;charset=UTF-8'
+        }).done((data) => {
+            populateGrokKeyStatus(data);
+            new Toast('Grok API key cleared.').success();
+        }).fail((data) => {
+            console.log(`Error while clearing the Grok API key. Error:\n\n${data.responseText}`);
+            new Toast('Error while clearing the Grok API key.').error();
+        });
+    }
+
+    /**
      * Call API to get all general settings.
      */
     const getLocalSettings = () => {
@@ -83,6 +139,10 @@ $(() => {
 
             $.ajax('/api/auth/pin').done((data) => {
                 populatePinSettings(data);
+            }),
+
+            $.ajax('/api/settings/grok-key').done((data) => {
+                populateGrokKeyStatus(data);
             })
 
         ]
@@ -685,6 +745,14 @@ $(() => {
         setLocalSettings();
     });
 
+    $('#save_grok_key_btn').on('click', () => {
+        saveGrokKey();
+    });
+
+    $('#clear_grok_key_btn').on('click', () => {
+        clearGrokKey();
+    });
+
     $('#reset_btn').on('click', () => {
         $('#modal_reset_general').modal('show');
     });
@@ -716,6 +784,14 @@ $(() => {
         pinField.prop('type') === 'text' ? pinField.prop('type', 'password') : pinField.prop('type', 'text');
         $('#toggle_pin_view').toggleClass('icon-eye');
         $('#toggle_pin_view').toggleClass('icon-eye-off');
+    });
+
+    // Toggle Grok API key visibility on hover.
+    $('#toggle_grok_key_view').on('mouseover mouseleave', () => {
+        const keyField = $('#GROK_API_KEY');
+        keyField.prop('type') === 'text' ? keyField.prop('type', 'password') : keyField.prop('type', 'text');
+        $('#toggle_grok_key_view').toggleClass('icon-eye');
+        $('#toggle_grok_key_view').toggleClass('icon-eye-off');
     });
 
 });

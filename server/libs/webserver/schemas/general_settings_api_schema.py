@@ -122,3 +122,18 @@ DELETE_SCHEDULE_SCHEMA = {
     },
 }
 """ Schema for `DELETE /api/settings/general/schedules`. """
+
+
+SET_GROK_API_KEY_SCHEMA = {
+    "type": "object",
+    "required": ["api_key"],
+    "properties": {
+        "api_key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 256,
+        },
+    },
+    "additionalProperties": False,
+}
+""" Schema for `POST /api/settings/grok-key`. """

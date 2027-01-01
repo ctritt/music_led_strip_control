@@ -76,6 +76,30 @@
                     <div class="col-12">
                         <div class="card">
                             <div class="card-header">
+                                <h5>Grok API</h5>
+                            </div>
+                            <div class="card-block">
+                                <p>Save a Grok API key so Create Effect can use your Grok account. The key is encrypted on this machine and is never shown again after it is saved.</p>
+                                <p id="grok_key_status" class="text-muted">Checking for a saved Grok API key...</p>
+                                <div class="form-group">
+                                    <label for="GROK_API_KEY">Grok API Key</label>
+                                    <div class="input-group">
+                                        <input id="GROK_API_KEY" class="form-control" type="password" maxlength="256" autocomplete="off" placeholder="Paste a Grok API key">
+                                        <div class="input-group-append">
+                                            <span id="toggle_grok_key_view" class="input-group-text feather icon-eye"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-2 d-flex flex-md-row flex-column justify-content-md-end">
+                                    <button type="button" id="clear_grok_key_btn" class="btn btn-secondary m-0 mb-3 mb-md-0">Clear Key</button>
+                                    <button type="button" id="save_grok_key_btn" class="btn btn-success m-0 ml-md-3">Save Key</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
                                 <h5>Schedules</h5>
                             </div>
                             <div class="card-block">
